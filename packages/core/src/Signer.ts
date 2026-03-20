@@ -36,10 +36,12 @@ export class Signer {
      * @returns A Promise that resolves to the serialized transaction as a '0x'-prefixed hex string.
      */
     public async signTransaction(account: { keyId: string, address?: Buffer }, txData: TxData) {
-        const digest     = TransactionFactory.fromTxData(txData, { common: this.common }).getMessageToSign();
-        const {r, s, v}  = await this.wallets.ecsign(account, digest, this.common?.chainId());
+        const unsignedTx = TransactionFactory.fromTxData(txData, { common: this.common });
+        const digest     = unsignedTx.getMessageToSign();
+        const txType     = unsignedTx.type;
+        const {r, s, v}  = await this.wallets.ecsign(account, digest, this.common?.chainId(), txType);
         const signed     = TransactionFactory.fromTxData({...txData, r, s, v}, { common: this.common });
-    
+
         return addHexPrefix(signed.serialize().toString('hex'));
     }
 

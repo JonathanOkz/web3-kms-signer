@@ -50,29 +50,50 @@ export class USignatureECDSA {
      * candidate_1 = (chainId * 2 + 35) || 27
      * candidate_2 = (chainId * 2 + 36) || 28
      * v is the recovery id and it can be one of two possible values: `candidate_1` or `candidate_2`.
-     * v is typically created during Ethereum’s signing process and stored alongside the signature. Unfortunately,
+     * v is typically created during Ethereum's signing process and stored alongside the signature. Unfortunately,
      * we did not use an Ethereum function to generate the signature which is why we do not know the value of v yet.
-     * 
-     * Using Ethereum’s ecrecover(sig, v, r, s, chainId) function, we can recover the public key from an Ethereum signature.
+     *
+     * Using Ethereum's ecrecover(sig, v, r, s, chainId) function, we can recover the public key from an Ethereum signature.
      * Since we have the Ethereum account address, we already know what the outcome of this equation needs to be.
      * All we have to do is call this function twice, once with v = `candidate_1`, and in case that does not give us
      * the right address, a second time with v = `candidate_2`. One of the two calls should result in the Eth address.
+     *
+     * For EIP-1559 (type 2) and EIP-2930 (type 1) transactions, v must be the y-parity (0 or 1).
+     * For legacy (type 0) transactions, v uses EIP-155 format (chainId * 2 + 35/36) or 27/28.
      */
-    public static calculateV(address: Buffer, digest: Buffer, r: Buffer, s: Buffer, chainId?: bigint) : bigint {
+    public static calculateV(address: Buffer, digest: Buffer, r: Buffer, s: Buffer, chainId?: bigint, txType?: number) : bigint {
         /**
          * This is the function to find the right v value
          * There are two matching signatues on the elliptic curve
          * we need to find the one that matches to our public key
          * it can be v = `candidate_1` or v = `candidate_2`
          */
-        const candidate_1 = (chainId) ? (chainId * BigInt(2) + BigInt(35)) : BigInt(27);
-        const candidate_2 = (chainId) ? (chainId * BigInt(2) + BigInt(36)) : BigInt(28);
-        if (Buffer.compare(address, UPublickey.fromVRS(digest, candidate_1, r, s, chainId).getAddress()) === 0) {
-            return candidate_1;
-        } else if (Buffer.compare(address, UPublickey.fromVRS(digest, candidate_2, r, s, chainId).getAddress()) === 0) {
-            return candidate_2;
+
+        // Only legacy (type 0) uses EIP-155 format
+        // Type 1 (EIP-2930) and Type 2 (EIP-1559) use y-parity (0 or 1)
+        const isLegacy = txType === undefined || txType === 0;
+
+        // For recovery, we always use 27/28 format to find the correct parity
+        const recovery_1 = BigInt(27);
+        const recovery_2 = BigInt(28);
+
+        // Determine which recovery value matches our address
+        let yParity: bigint;
+        if (Buffer.compare(address, UPublickey.fromVRS(digest, recovery_1, r, s).getAddress()) === 0) {
+            yParity = BigInt(0);
+        } else if (Buffer.compare(address, UPublickey.fromVRS(digest, recovery_2, r, s).getAddress()) === 0) {
+            yParity = BigInt(1);
         } else {
             return BigInt(-1);
+        }
+
+        // Return appropriate v format based on transaction type
+        if (isLegacy) {
+            // Legacy: use EIP-155 format if chainId provided, otherwise 27/28
+            return chainId ? (chainId * BigInt(2) + BigInt(35) + yParity) : (BigInt(27) + yParity);
+        } else {
+            // EIP-1559/EIP-2930: use y-parity (0 or 1)
+            return yParity;
         }
     }
 }

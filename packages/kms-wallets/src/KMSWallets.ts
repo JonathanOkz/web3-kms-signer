@@ -41,14 +41,15 @@ export class KMSWallets extends Wallets {
      * @param account An object containing the keyId and optional address of the signing account.
      * @param digest The digest to be signed.
      * @param chainId Optional chain ID to specify the blockchain network.
+     * @param txType Optional transaction type (0=legacy, 1=EIP-2930, 2=EIP-1559) for correct v value format.
      * @returns A Promise that resolves to an ECDSASignature object.
      */
-    public async ecsign(account: { keyId: string, address?: Buffer }, digest: Buffer, chainId?: bigint) : Promise<ECDSASignature> {
+    public async ecsign(account: { keyId: string, address?: Buffer }, digest: Buffer, chainId?: bigint, txType?: number) : Promise<ECDSASignature> {
 
         const {r, s} = USignatureECDSA.decodeRS(await this.provider.signDigest(account.keyId, digest));
 
         const address = (!account.address) ? await this.getAddress(account.keyId) : account.address;
-        const v = USignatureECDSA.calculateV(address, digest, r, s, chainId);
+        const v = USignatureECDSA.calculateV(address, digest, r, s, chainId, txType);
         if (v == BigInt(-1)) {
             throw new Error("ServerKMS: v is invalid.");
         }

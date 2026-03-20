@@ -24,9 +24,10 @@ export abstract class Wallets {
      * @param account An object containing the keyId and optional address of the signing account.
      * @param digest The message digest to sign.
      * @param chainId Optional chain ID to specify the blockchain network.
+     * @param txType Optional transaction type (0=legacy, 1=EIP-2930, 2=EIP-1559) for correct v value format.
      * @returns Promise that resolves to an ECDSASignature object.
      */
-    abstract ecsign(account: { keyId: string, address?: Buffer }, digest: Buffer, chainId?: bigint): Promise<ECDSASignature>;
+    abstract ecsign(account: { keyId: string, address?: Buffer }, digest: Buffer, chainId?: bigint, txType?: number): Promise<ECDSASignature>;
 
     /**
      * Retrieves the address associated with a given key identifier.
