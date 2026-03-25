@@ -29,13 +29,14 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@web3-kms-signer/core": "^1.0.6",
     "@google-cloud/kms": "^3.3.0",
+    "@web3-kms-signer/core": "^1.0.6",
     "fast-crc32c": "^2.0.0",
     "uuid": "^8.3.2"
   },
   "devDependencies": {
     "@types/fast-crc32c": "^2.0.0",
+    "@types/glob": "^9.0.0",
     "@types/uuid": "^9.0.0",
     "typescript": "^5.1.3"
   },

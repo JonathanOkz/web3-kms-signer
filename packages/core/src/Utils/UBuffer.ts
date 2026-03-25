@@ -1,5 +1,8 @@
 export class UBuffer {
     public static bufferOrHex(input: Buffer | string) {
-        return (input instanceof Buffer) ? input : Buffer.from(input.replace('0x', ''), 'hex');
+        if (input instanceof Buffer) {
+            return input;
+        }
+        return Buffer.from((input as string).replace('0x', ''), 'hex');
     }
 }
